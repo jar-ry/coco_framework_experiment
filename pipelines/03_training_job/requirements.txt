@@ -1,0 +1,5 @@
+snowflake-ml-python
+xgboost
+scikit-learn
+pandas
+numpy

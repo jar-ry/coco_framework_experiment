@@ -1,0 +1,65 @@
+snowflake:
+  database: RETAIL_REGRESSION_DEMO
+  role: ACCOUNTADMIN
+  warehouse: RETAIL_REGRESSION_DEMO_WH
+  compute_pool: CLV_MODEL_POOL_CPU
+
+schemas:
+  feature_store: V2_FEATURE_STORE
+  experiments: V2_EXPERIMENTS
+  models: V2_MODELS
+  inference: V2_INFERENCE
+  source: DS
+
+source_tables:
+  customers: DS.CUSTOMERS
+  purchase_behavior: DS.PURCHASE_BEHAVIOR
+
+feature_store:
+  entity_name: CUSTOMER_V2
+  entity_join_key: CUSTOMER_ID
+  feature_view_name: FV_CUSTOMER_FEATURES_V2
+  feature_view_version: "1"
+  timestamp_col: BEHAVIOR_UPDATED_AT
+  refresh_lag: "1 hour"
+
+model:
+  name: CUSTOMER_VALUE_XGBOOST_V2
+  target_column: MONTHLY_CUSTOMER_VALUE
+  algorithm: xgboost
+  target_platforms:
+    - WAREHOUSE
+    - SNOWPARK_CONTAINER_SERVICES
+
+training:
+  test_size: 0.2
+  random_state: 42
+  categorical_features:
+    - GENDER
+    - STATE
+    - LOYALTY_TIER
+  hpo:
+    method: random_search
+    n_trials: 10
+    scoring_metric: rmse
+    param_space:
+      n_estimators: [100, 200, 300, 500, 800]
+      max_depth: [3, 4, 5, 6, 8, 10]
+      learning_rate: [0.01, 0.05, 0.1, 0.2]
+      subsample: [0.6, 0.7, 0.8, 0.9, 1.0]
+      colsample_bytree: [0.6, 0.7, 0.8, 0.9, 1.0]
+      min_child_weight: [1, 3, 5, 7]
+      reg_alpha: [0, 0.01, 0.1, 1.0]
+      reg_lambda: [0.5, 1.0, 1.5, 2.0]
+
+monitoring:
+  drift_thresholds:
+    psi: 0.2
+    ks_p_value: 0.05
+
+inference:
+  prediction_table: CUSTOMER_VALUE_PREDICTIONS
+  history_table: PREDICTION_HISTORY
+  shap_table: SHAP_EXPLANATIONS
+  importance_table: FEATURE_IMPORTANCE
+  drift_table: DRIFT_MONITORING
